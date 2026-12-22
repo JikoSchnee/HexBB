@@ -1,0 +1,15 @@
+*.exe
+*.dll
+*.sqlite
+*.db
+*.spec
+*.log
+*.zip
+__pycache__/
+.venv/
+.tools/
+node_modules/
+build/
+dist/
+Releases/
+
