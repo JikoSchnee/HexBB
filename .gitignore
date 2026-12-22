@@ -72,3 +72,21 @@ Desktop.ini
 /Widget/[[]Content_Types].xml
 /Widget/Microsoft.Gaming.XboxGameBar.nuspec
 
+
+# Test and coverage output
+htmlcov/
+.coverage.*
+.tox/
+.nox/
+*.egg-info/
+pip-wheel-metadata/
+
+# Editor settings
+.vscode/
+.idea/
+*.code-workspace
+
+# Temporary files
+*.tmp
+*.bak
+~$*

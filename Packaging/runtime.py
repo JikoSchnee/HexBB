@@ -3,8 +3,6 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding='utf-8',write_through=True)
 sys.stdin.reconfigure(encoding='utf-8')
 # Standalone builds use live game data and do not inspect other processes for login credentials.
-import public_lcu
-sys.modules['lcu']=public_lcu
 import data,worker
 root=Path(os.environ['LOCALAPPDATA'])/'HEXGangUp'
 root.mkdir(parents=True,exist_ok=True)
