@@ -21,3 +21,4 @@ Copy-Item Client/Velopack.dll,Client/Newtonsoft.Json.dll,Client/icons.LICENSE,LI
 & .tools/vpk.exe pack --packId HexBB --packVersion $packageVersion --packDir dist --mainExe HexBB.exe --packTitle HexBB --icon Client/Atlas.ico --outputDir Releases
 if($LASTEXITCODE){throw 'Velopack packaging failed'}
 if(!(Test-Path Releases/releases.win.json) -or !(Test-Path Releases/*Setup.exe)){throw 'Missing release files'}
+Rename-Item -LiteralPath Releases/HexBB-win-Setup.exe -NewName "HexBB-$version-windows-setup.exe"

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       notes_only:
-        description: 'Only add download instructions to the current release'
+        description: 'Sync installer name and instructions for the latest release'
         type: boolean
         default: false
   push:
@@ -13,30 +13,36 @@ permissions:
 concurrency: hexbb-release
 env:
   DOWNLOAD_GUIDE: |
-    ## [点击下载海斗宝宝助手（Windows 64 位）](https://github.com/JikoSchnee/HexBB/releases/download/TAG_NAME/HexBB-win-Setup.exe)
+    ## [点击下载海斗宝宝助手（Windows 64 位）](https://github.com/JikoSchnee/HexBB/releases/download/TAG_NAME/INSTALLER_NAME)
 
-    第一次安装？点击上面的链接，下载完成后双击 **HexBB-win-Setup.exe**，按提示安装即可。
+    第一次安装？点击上面的链接，下载完成后双击 **INSTALLER_NAME**，按提示安装即可。
 
-    如果你在下方的 Assets（附件）里找安装包，**只下载 HexBB-win-Setup.exe 就够了**。其他文件是给自动更新和开发者用的，不用下载。
+    如果你在下方的 Assets（附件）里找安装包，**只下载 INSTALLER_NAME 就够了**。其他文件是给自动更新和开发者用的，不用下载。
 
-    已经安装过？打开助手，点击左下角的版本号就能检查更新。
+    已经安装过？启动助手后会自动检查更新。点击左下角版本号也可以手动检查。
 jobs:
   notes:
     if: inputs.notes_only
     runs-on: ubuntu-latest
     steps:
-      - name: Add download instructions without changing assets
+      - name: Sync installer name and instructions
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $release = gh release view --json tagName,body,assets | ConvertFrom-Json
-          if ($release.assets.name -notcontains 'HexBB-win-Setup.exe') { throw 'Missing installer' }
-          $guide = $env:DOWNLOAD_GUIDE.Replace('TAG_NAME',$release.tagName)
-          if (!$release.body.Contains($guide.Trim())) {
-            $guide + "`n" + $release.body | gh release edit $release.tagName --notes-file -
+          $release = gh api "repos/$env:GH_REPO/releases/latest" | ConvertFrom-Json
+          if ($release.tag_name -notmatch '^v([0-9]+[.][0-9]+[.][0-9]+)$') { throw 'Unexpected version' }
+          $installer = "HexBB-$($Matches[1])-windows-setup.exe"
+          if ($release.assets.name -notcontains $installer) {
+            $old = @($release.assets | Where-Object name -eq 'HexBB-win-Setup.exe')
+            if ($old.Count -ne 1) { throw 'Missing installer' }
+            gh api --method PATCH "repos/$env:GH_REPO/releases/assets/$($old[0].id)" -f "name=$installer" --silent
+            if ($LASTEXITCODE) { throw 'Rename failed' }
           }
+          $guide = $env:DOWNLOAD_GUIDE.Replace('TAG_NAME',$release.tag_name).Replace('INSTALLER_NAME',$installer)
+          $body = $release.body -replace '(?s)^## \[点击下载海斗宝宝助手.*?已经安装过？[^\n]*\s*',''
+          $guide + [Environment]::NewLine + $body | gh release edit $release.tag_name --notes-file -
   release:
     if: ${{ !inputs.notes_only }}
     runs-on: windows-2022
@@ -60,5 +66,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Could not check previous release' }
           if ($latest -and [version]$latest.TrimStart('v') -ge [version]$tag.TrimStart('v')) { throw 'Increase Client/version.txt before publishing' }
           $assets = (Get-ChildItem Releases -File | Where-Object Name -NotLike '*Portable.zip').FullName
-          $guide = $env:DOWNLOAD_GUIDE.Replace('TAG_NAME',$tag)
+          $installer = "HexBB-$($tag.Substring(1))-windows-setup.exe"
+          if (!(Test-Path -LiteralPath "Releases/$installer")) { throw 'Missing versioned installer' }
+          $guide = $env:DOWNLOAD_GUIDE.Replace('TAG_NAME',$tag).Replace('INSTALLER_NAME',$installer)
           gh release create $tag @assets --target $env:GITHUB_SHA --title "HexBB $tag" --notes "$guide" --generate-notes --latest
