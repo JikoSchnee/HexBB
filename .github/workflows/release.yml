@@ -25,5 +25,8 @@ jobs:
         run: |
           $tag = 'v' + (Get-Content Client/version.txt -Raw).Trim()
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne $tag) { throw 'Tag mismatch' }
-          $assets = (Get-ChildItem Releases -File).FullName
+          $latest = gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName'
+          if ($LASTEXITCODE) { throw 'Could not check previous release' }
+          if ($latest -and [version]$latest.TrimStart('v') -ge [version]$tag.TrimStart('v')) { throw 'Increase Client/version.txt before publishing' }
+          $assets = (Get-ChildItem Releases -File | Where-Object Name -NotLike '*Portable.zip').FullName
           gh release create $tag @assets --target $env:GITHUB_SHA --title "HexBB $tag" --generate-notes --latest
