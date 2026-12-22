@@ -8,3 +8,9 @@ Windows x64。首次安装请在 [最新发布](https://github.com/JikoSchnee/He
 
 在干净的 Windows x64 环境中安装 Python 3.11、NuGet CLI、.NET 10 SDK 和 .NET Framework 4.8。首次构建运行 Packaging/publish.ps1。更新 Client/version.txt，提交后推送相应的 vX.Y.Z 标签，或在 Actions 中手动执行 HexBB Windows。只发布递增版本，保留历史资产、固定应用 ID HexBB 和 win 更新通道。发布失败先修复构建再重试，已发布版本的修复使用更高版本号。发布前用之前的安装包检查下载、重启和设置保留。用户数据目录保留原有 HEXGangUp 名称。
 
+## 版本和更新文件
+
+Velopack 最小包版本为 0.0.1。因此仅在 0.0.x 系列中，安装包内部补丁号加一。例如 v0.0.0 对应内部 0.0.1，v0.0.1 对应内部 0.0.2。从 v0.1.0 开始两者相同。只维护 Client/version.txt，勿手动修改更新清单。Windows 的应用列表可能显示内部版本。
+
+请在每次正式发布中保留 releases.win.json 和完整的 nupkg，客户端依靠它们下载更新。首次安装只需下载 HexBB-win-Setup.exe。安装包当前没有代码签名。保护仓库写权限和 GitHub 账号，并在正式分发前配置 Windows 代码签名。
+
