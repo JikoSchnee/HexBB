@@ -14,3 +14,6 @@ Velopack 最小包版本为 0.0.1。因此仅在 0.0.x 系列中，安装包内�
 
 请在每次正式发布中保留 releases.win.json 和完整的 nupkg，客户端依靠它们下载更新。首次安装只需下载 HexBB-win-Setup.exe。安装包当前没有代码签名。保护仓库写权限和 GitHub 账号，并在正式分发前配置 Windows 代码签名。
 
+## 许可协议
+
+HexBB 原创内容采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。该协议限制 Anthropic 及协议指定的关联方使用。第三方组件和素材保留各自的许可。

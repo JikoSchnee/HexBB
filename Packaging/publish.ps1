@@ -17,7 +17,7 @@ if($LASTEXITCODE){throw 'Python dependencies failed'}
 & .venv/Scripts/python.exe -c "import sqlite3; sqlite3.connect('Client/aram.db').execute('create table if not exists cn(k text primary key,v text)')"
 & ./Packaging/freeze.ps1
 & ./build.ps1 -OutputFile dist/HexBB.exe
-Copy-Item Client/Velopack.dll,Client/Newtonsoft.Json.dll,Client/icons.LICENSE dist
+Copy-Item Client/Velopack.dll,Client/Newtonsoft.Json.dll,Client/icons.LICENSE,LICENSE dist
 & .tools/vpk.exe pack --packId HexBB --packVersion $packageVersion --packDir dist --mainExe HexBB.exe --packTitle HexBB --icon Client/Atlas.ico --outputDir Releases
 if($LASTEXITCODE){throw 'Velopack packaging failed'}
 if(!(Test-Path Releases/releases.win.json) -or !(Test-Path Releases/*Setup.exe)){throw 'Missing release files'}
