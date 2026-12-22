@@ -17,6 +17,8 @@ if($LASTEXITCODE){throw 'Python dependencies failed'}
 & .venv/Scripts/python.exe -c "import sqlite3; sqlite3.connect('Client/aram.db').execute('create table if not exists cn(k text primary key,v text)')"
 & ./Packaging/freeze.ps1
 & ./build.ps1 -OutputFile dist/HexBB.exe
+& "$env:windir/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /win32icon:Client\Atlas.ico /r:System.Windows.Forms.dll /out:dist\Uninstall.exe Packaging\Uninstall.cs
+if($LASTEXITCODE){throw 'Uninstall launcher compilation failed'}
 Copy-Item Client/Velopack.dll,Client/Newtonsoft.Json.dll,Client/icons.LICENSE,LICENSE dist
 & .tools/vpk.exe pack --packId HexBB --packVersion $packageVersion --packDir dist --mainExe HexBB.exe --packTitle HexBB --icon Client/Atlas.ico --outputDir Releases
 if($LASTEXITCODE){throw 'Velopack packaging failed'}

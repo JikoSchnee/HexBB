@@ -1,15 +1,74 @@
-*.exe
-*.dll
-*.sqlite
-*.db
-*.spec
-*.log
-*.zip
+# Python and Node
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
 .venv/
-.tools/
 node_modules/
+
+# Windows builds, PyInstaller and Velopack
+.tools/
 build/
 dist/
 Releases/
+bin/
+obj/
+*.exe
+*.dll
+*.obj
+*.pdb
+*.spec
+*.zip
+*.msix
+*.nupkg
+
+# Local data and diagnostics
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+*.log
+*.err
+*.dmp
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+
+# IDE and OS state
+.vs/
+*.suo
+*.user
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local previews (keep the simulator's input images)
+/Atlas-hover-preview.png
+/Atlas-preview.png
+/Simulator/Tab-preview.png
+/Simulator/augment.png
+/Simulator/names.png
+/Simulator/result.png
+/Simulator/tab.png
+/Simulator/tiers.png
+
+# Generated widget bundle and extracted Xbox Game Bar SDK
+/Widget/App/
+/Widget/gen/
+/Widget/buildTransitive/
+/Widget/lib/
+/Widget/package/
+/Widget/private/
+/Widget/runtimes/
+/Widget/_rels/
+/Widget/.signature.p7s
+/Widget/[[]Content_Types].xml
+/Widget/Microsoft.Gaming.XboxGameBar.nuspec
 
