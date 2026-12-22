@@ -119,6 +119,7 @@ class Records:
         self.career_task=None
         self.phase=None
         self.login_state=None
+        self.career_message=None
         self.pids=()
 
     async def get(self,path):
@@ -165,10 +166,12 @@ class Records:
             for event in self.ready:event.set()
         return None
 
-    def clear_account(self):
+    def clear_account(self,message='等待账号登录'):
         if self.career_task:self.career_task.cancel()
         self.career_task=None
-        if self.me:self.publish('career',games=[],message='等待账号登录')
+        if self.me or message!=self.career_message:
+            self.career_message=message
+            self.publish('career',row=None,games=[],message=message)
         self.me=None
 
     async def career(self,profile):
@@ -200,7 +203,7 @@ class Records:
             if self.rows:self.reset('客户端已切换 · 正在重连')
         connection=await asyncio.to_thread(self.connect)
         if not connection:
-            self.clear_account()
+            self.clear_account(reason)
             return await self.fallback(reason)
         changed=self.connection!=connection
         if changed:
@@ -251,7 +254,7 @@ class Records:
                 except Exception:
                     self.clear_account()
                     message='客户端连接不可用 · 自动重试中'
-                state='已连接' if self.me and valid(self.me.get('puuid')) else ('连接中' if self.pids else '未连接')
+                state='已连接' if self.me and valid(self.me.get('puuid')) else ('未授权' if self.pids and self.career_message and '公开版' in self.career_message else ('连接中' if self.pids else '未连接'))
                 if state!=self.login_state:
                     self.out('loginState',state)
                     self.login_state=state

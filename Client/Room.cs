@@ -18,7 +18,7 @@ partial class Party {
  string lastLog;
  void Connection(TextBlock label,string title,string state){
   label.Text=title+"  "+state;
-  label.Foreground=B(state=="已连接"?"69E5A5":state=="连接异常"?"FF7869":state=="连接中"?"FFCB65":"BDC2CD");
+  label.Foreground=B(state=="已连接"?"69E5A5":state=="连接异常"?"FF7869":state=="连接中"||state=="未授权"?"FFCB65":"BDC2CD");
   SetIcon(label,state);
  }
  readonly System.Windows.Threading.DispatcherTimer logIdle=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(5)};

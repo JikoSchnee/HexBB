@@ -1,9 +1,10 @@
-import asyncio,os,sys,types,shutil
+import asyncio,os,sys,shutil
 from pathlib import Path
 sys.stdout.reconfigure(encoding='utf-8',write_through=True)
 sys.stdin.reconfigure(encoding='utf-8')
 # Standalone builds use live game data and do not inspect other processes for login credentials.
-sys.modules['lcu']=types.SimpleNamespace(connection=lambda:None,status=lambda:((), '登录资料不可用'))
+import public_lcu
+sys.modules['lcu']=public_lcu
 import data,worker
 root=Path(os.environ['LOCALAPPDATA'])/'HEXGangUp'
 root.mkdir(parents=True,exist_ok=True)

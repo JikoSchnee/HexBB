@@ -1,5 +1,5 @@
 import asyncio,json,unittest
-from unittest.mock import patch
+from unittest.mock import patch,AsyncMock
 from records import Records,roster,parse
 
 
@@ -37,6 +37,16 @@ class TestRecords(unittest.IsolatedAsyncioTestCase):
         r.get=AsyncMock(return_value={'phase':'Lobby'})
         self.assertIn('等待进入对局',await r.poll())
         self.assertFalse(r.rows)
+
+    @patch('records.client_status',return_value=((1,2),'公开版不读取登录凭据'))
+    async def test_public_status_explained(self,status):
+        outputs=[]
+        r=Records(None,lambda:None,lambda k,v:outputs.append((k,json.loads(v))),{})
+        r.fallback=AsyncMock(return_value='等待游戏')
+        await r.poll()
+        career=[v for k,v in outputs if k=='career'][-1]
+        self.assertIn('公开版',career['message'])
+        self.assertEqual(r.career_message,status.return_value[1])
 
     def test_groups(self):
         rows=roster(game,me)
