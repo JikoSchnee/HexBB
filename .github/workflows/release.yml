@@ -1,13 +1,44 @@
 name: HexBB Windows
 on:
   workflow_dispatch:
+    inputs:
+      notes_only:
+        description: 'Only add download instructions to the current release'
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 permissions:
   contents: write
 concurrency: hexbb-release
+env:
+  DOWNLOAD_GUIDE: |
+    ## [点击下载海斗宝宝助手（Windows 64 位）](https://github.com/JikoSchnee/HexBB/releases/download/TAG_NAME/HexBB-win-Setup.exe)
+
+    第一次安装？点击上面的链接，下载完成后双击 **HexBB-win-Setup.exe**，按提示安装即可。
+
+    如果你在下方的 Assets（附件）里找安装包，**只下载 HexBB-win-Setup.exe 就够了**。其他文件是给自动更新和开发者用的，不用下载。
+
+    已经安装过？打开助手，点击左下角的版本号就能检查更新。
 jobs:
+  notes:
+    if: inputs.notes_only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add download instructions without changing assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $release = gh release view --json tagName,body,assets | ConvertFrom-Json
+          if ($release.assets.name -notcontains 'HexBB-win-Setup.exe') { throw 'Missing installer' }
+          $guide = $env:DOWNLOAD_GUIDE.Replace('TAG_NAME',$release.tagName)
+          if (!$release.body.Contains($guide.Trim())) {
+            $guide + "`n" + $release.body | gh release edit $release.tagName --notes-file -
+          }
   release:
+    if: ${{ !inputs.notes_only }}
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -29,4 +60,5 @@ jobs:
           if ($LASTEXITCODE) { throw 'Could not check previous release' }
           if ($latest -and [version]$latest.TrimStart('v') -ge [version]$tag.TrimStart('v')) { throw 'Increase Client/version.txt before publishing' }
           $assets = (Get-ChildItem Releases -File | Where-Object Name -NotLike '*Portable.zip').FullName
-          gh release create $tag @assets --target $env:GITHUB_SHA --title "HexBB $tag" --generate-notes --latest
+          $guide = $env:DOWNLOAD_GUIDE.Replace('TAG_NAME',$tag)
+          gh release create $tag @assets --target $env:GITHUB_SHA --title "HexBB $tag" --notes "$guide" --generate-notes --latest
