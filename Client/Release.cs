@@ -1,4 +1,6 @@
 using System;
+using System.Net;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using Velopack;
@@ -21,18 +23,39 @@ partial class Party {
   if(Version.TryParse(version,out v)&&v.Major==0&&v.Minor==0&&v.Build>0)return "0.0."+(v.Build-1);
   return version;
  }
+ async Task RetryUpdate(string label,Func<Task> request){
+  for(int attempt=1;;attempt++){
+   updateState.Text=label+"（"+attempt+"/3）…";
+   try{await request();return;}
+   catch(Exception e){
+    var reason=ErrorText(e);
+    if(attempt>=3 || reason.Contains("次数已达上限"))throw;
+    Log(label+"失败，稍后重试 · "+reason);
+   }
+   await Task.Delay(attempt*1000);
+  }
+ }
  async void CheckUpdate(bool manual){
   if(updating)return;
   updating=true;RefreshButtons();
   try{
-   if(updater==null){
-    string source=ResourceText("update.config");
-    if(source.StartsWith("http",StringComparison.OrdinalIgnoreCase))updater=new UpdateManager(new SimpleWebSource(source));
-    else updater=new UpdateManager(new GithubSource(source,null,false));
+   available=null;
+   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+   string source=ResourceText("update.config");
+   string repo=source.Replace("/releases/latest/download/","").TrimEnd('/');
+   string feed=repo+"/releases/latest/download/";
+   for(int route=0;route<2;route++){
+    string label=route==0?"检查更新清单":"检查 GitHub 匿名 API";
+    try{
+     updater=route==0?new UpdateManager(new SimpleWebSource(feed)):new UpdateManager(new GithubSource(repo,null,false));
+     if(!updater.IsInstalled){updateState.Text="请先安装 GitHub 发布页的 Setup.exe，安装后即可使用应用内更新。";return;}
+     await RetryUpdate(label,async ()=>{available=await updater.CheckForUpdatesAsync();});
+     break;
+    }catch(Exception e){
+     if(route==1)throw;
+     Log("更新清单不可用，切换到 GitHub 匿名 API · "+ErrorText(e));
+    }
    }
-   if(!updater.IsInstalled){updateState.Text="请先安装 GitHub 发布页的 Setup.exe，安装后即可使用应用内更新。";return;}
-   updateState.Text="正在检查 GitHub 正式版…";
-   available=await updater.CheckForUpdatesAsync();
    updateState.Text=available==null?"当前已是最新版本":"发现新版本 "+DisplayVersion(available.TargetFullRelease.Version.ToString());
    releaseNotes.Text=available==null?"":available.TargetFullRelease.NotesMarkdown;
    if(manual || available!=null)Log(updateState.Text);
@@ -45,9 +68,9 @@ partial class Party {
   if(gameLabel.Text.Contains("已连接")){updateState.Text="对局结束后再更新，避免中断游戏浮窗。";return;}
   updating=true;RefreshButtons();progress.Value=0;updateState.Text="正在下载…";
   try{
-   await updater.DownloadUpdatesAsync(available,n=>Dispatcher.BeginInvoke(new Action(()=>{
+   await RetryUpdate("下载更新",()=>updater.DownloadUpdatesAsync(available,n=>Dispatcher.BeginInvoke(new Action(()=>{
     if(updating){progress.Value=n;updateState.Text="正在下载  "+n+"%";}
-   })));
+   }))));
    if(gameLabel.Text.Contains("已连接")){updateState.Text="已下载，结束对局后再点击安装。";return;}
    updateState.Text="正在安装，助手将自动重启…";
    if(p!=null&&!p.HasExited){p.StandardInput.Close();await System.Threading.Tasks.Task.Run(()=>p.WaitForExit(8000));if(!p.HasExited)throw new InvalidOperationException("后台仍在运行，请稍后重试");}

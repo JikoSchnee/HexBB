@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = Path('Client/version.txt')
-FILES = ['release.cmd', 'Packaging/release.py']
+FILES = ['release.cmd', 'Packaging/release.py', 'Client/Release.cs']
 PATTERN = r'(?:0|[1-9][0-9]{0,8})(?:[.](?:0|[1-9][0-9]{0,8})){2}'
 
 
@@ -59,7 +59,16 @@ def release():
         if not staged and git('status', '--porcelain', '--', path):
             additions.append(path)
             print(path)
-    if input(f'发布 HexBB {tag}？输入 Y 确认 > ').strip().lower() != 'y':
+    excluded = [':(exclude)' + path for path in files]
+    omitted = git('diff', '--name-status', '--', '.', *excluded)
+    new = git('ls-files', '--others', '--exclude-standard', '--', '.', *excluded)
+    if omitted or new:
+        print('以下本地改动不会发布（已暂存部分仍会发布）')
+        print(omitted, new, sep=chr(10))
+    if len(additions) == 1 and not git('diff', '--cached', '--name-only') and not git('log', '--oneline', 'origin/main..HEAD'):
+        raise ValueError('只有版本号变化，已停止发布。请先核对本次要发布的代码。')
+    confirm = 'SKIP' if omitted or new else 'Y'
+    if input(f'发布 HexBB {tag}？输入 {confirm} 确认，回车取消 > ').strip().upper() != confirm:
         return
     previous = VERSION.read_bytes()
     before = git('rev-parse', 'HEAD')
