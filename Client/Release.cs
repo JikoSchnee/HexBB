@@ -10,6 +10,11 @@ partial class Party {
  readonly TextBlock updateState=T("准备检查版本"),releaseNotes=T("");
  readonly ProgressBar progress=new ProgressBar{Minimum=0,Maximum=100,Height=6,Margin=new Thickness(6),Foreground=B("FF6351")};
  Button install,check;
+ static string DisplayVersion(string version){
+  Version v;
+  if(Version.TryParse(version,out v)&&v.Major==0&&v.Minor==0&&v.Build>0)return "0.0."+(v.Build-1);
+  return version;
+ }
  async void CheckUpdate(bool manual){
   if(updating)return;
   updating=true;RefreshButtons();
@@ -18,7 +23,7 @@ partial class Party {
    if(!updater.IsInstalled){updateState.Text="请先安装 GitHub 发布页的 Setup.exe，安装后即可使用应用内更新。";return;}
    updateState.Text="正在检查 GitHub 正式版…";
    available=await updater.CheckForUpdatesAsync();
-   updateState.Text=available==null?"当前已是最新版本":"发现新版本 "+available.TargetFullRelease.Version;
+   updateState.Text=available==null?"当前已是最新版本":"发现新版本 "+DisplayVersion(available.TargetFullRelease.Version.ToString());
    releaseNotes.Text=available==null?"":available.TargetFullRelease.NotesMarkdown;
    if(manual || available!=null)Log(updateState.Text);
   }catch(Exception e){updateState.Text="检查更新失败，请稍后重试 · "+e.Message;Log(updateState.Text);}
