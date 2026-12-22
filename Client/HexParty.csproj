@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+<AssemblyName>HexBB</AssemblyName><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+<UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><PlatformTarget>x64</PlatformTarget>
+<ApplicationIcon>Atlas.ico</ApplicationIcon></PropertyGroup><ItemGroup><Page Remove="Atlas.xaml"/><EmbeddedResource Include="Atlas.xaml" LogicalName="Atlas.xaml"/><EmbeddedResource Include="Atlas.ico" LogicalName="Atlas.ico"/></ItemGroup>
+<ItemGroup><None Update="*.py;requirements.txt;names.json;aram.db" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
+<ItemGroup><EmbeddedResource Include="preview-tab.jpg;preview-select.jpg;icons.frames;icons.LICENSE;version.txt;update.config" LogicalName="%(Filename)%(Extension)"/></ItemGroup><ItemGroup><PackageReference Include="Velopack" Version="1.2.161"/></ItemGroup></Project>
