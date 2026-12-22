@@ -10,6 +10,12 @@ partial class Party {
  readonly TextBlock updateState=T("准备检查版本"),releaseNotes=T("");
  readonly ProgressBar progress=new ProgressBar{Minimum=0,Maximum=100,Height=6,Margin=new Thickness(6),Foreground=B("FF6351")};
  Button install,check;
+ static string ErrorText(Exception e){
+  var text=e.Message;
+  for(var inner=e.InnerException;inner!=null;inner=inner.InnerException)if(!string.IsNullOrWhiteSpace(inner.Message))text=inner.Message;
+  if(text.IndexOf("rate limit",StringComparison.OrdinalIgnoreCase)>=0)return "GitHub 匿名接口请求次数已达上限，请稍后重试或前往发布页下载新版";
+  return text;
+ }
  static string DisplayVersion(string version){
   Version v;
   if(Version.TryParse(version,out v)&&v.Major==0&&v.Minor==0&&v.Build>0)return "0.0."+(v.Build-1);
@@ -19,14 +25,18 @@ partial class Party {
   if(updating)return;
   updating=true;RefreshButtons();
   try{
-   if(updater==null)updater=new UpdateManager(new GithubSource(ResourceText("update.config"),null,false));
+   if(updater==null){
+    string source=ResourceText("update.config");
+    if(source.StartsWith("http",StringComparison.OrdinalIgnoreCase))updater=new UpdateManager(new SimpleWebSource(source));
+    else updater=new UpdateManager(new GithubSource(source,null,false));
+   }
    if(!updater.IsInstalled){updateState.Text="请先安装 GitHub 发布页的 Setup.exe，安装后即可使用应用内更新。";return;}
    updateState.Text="正在检查 GitHub 正式版…";
    available=await updater.CheckForUpdatesAsync();
    updateState.Text=available==null?"当前已是最新版本":"发现新版本 "+DisplayVersion(available.TargetFullRelease.Version.ToString());
    releaseNotes.Text=available==null?"":available.TargetFullRelease.NotesMarkdown;
    if(manual || available!=null)Log(updateState.Text);
-  }catch(Exception e){updateState.Text="检查更新失败，请稍后重试 · "+e.Message;Log(updateState.Text);}
+  }catch(Exception e){updateState.Text="检查更新失败，请稍后重试 · "+ErrorText(e);Log(updateState.Text);}
   finally{updating=false;RefreshButtons();}
  }
  void RefreshButtons(){if(install!=null){install.IsEnabled=!updating&&available!=null;check.IsEnabled=!updating;}}
@@ -42,7 +52,7 @@ partial class Party {
    updateState.Text="正在安装，助手将自动重启…";
    if(p!=null&&!p.HasExited){p.StandardInput.Close();await System.Threading.Tasks.Task.Run(()=>p.WaitForExit(8000));if(!p.HasExited)throw new InvalidOperationException("后台仍在运行，请稍后重试");}
    updater.ApplyUpdatesAndRestart(available.TargetFullRelease);
-  }catch(Exception e){updateState.Text="更新失败 · "+e.Message;Log(updateState.Text);}
+  }catch(Exception e){updateState.Text="更新失败 · "+ErrorText(e);Log(updateState.Text);}
   finally{updating=false;RefreshButtons();}
  }
  void Updates(){
